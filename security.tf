@@ -5,7 +5,7 @@
 # Security Group for Application EC2 Instances
 resource "aws_security_group" "app_sg" {
   name        = "spoke1-app-sg"
-  description = "Allow HTTP from Hub ALB and outbound traffic"
+  description = "Allow HTTP from Hub ALB, SSH and ICMP from Hub and On-Prem VPCs"
   vpc_id      = aws_vpc.spoke1.id
 
   # Allow inbound HTTP traffic from Hub VPC (Internal ALB)
@@ -15,6 +15,24 @@ resource "aws_security_group" "app_sg" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = [aws_vpc.hub.cidr_block]
+  }
+
+  # Allow inbound SSH traffic from Hub and On-Premises VPCs
+  ingress {
+    description = "SSH from Hub and On-Premises VPCs"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.hub.cidr_block, aws_vpc.on-prem.cidr_block]
+  }
+
+  # Allow inbound ICMP (Ping) traffic from Hub and On-Premises VPCs
+  ingress {
+    description = "ICMP from Hub and On-Premises VPCs"
+    from_port   = -1
+    to_port     = -1
+    protocol    = "icmp"
+    cidr_blocks = [aws_vpc.hub.cidr_block, aws_vpc.on-prem.cidr_block]
   }
 
   # Allow all outbound traffic for updates and DB connectivity

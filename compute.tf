@@ -25,6 +25,7 @@ resource "aws_instance" "app_server" {
 
   ami                    = data.aws_ami.amazon_linux_2023.id
   instance_type          = "t3.micro"
+  key_name               = "another-key"
   subnet_id              = each.value
   vpc_security_group_ids = [aws_security_group.app_sg.id]
   iam_instance_profile   = aws_iam_instance_profile.app_profile.name
