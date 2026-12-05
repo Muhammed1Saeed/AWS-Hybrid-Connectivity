@@ -38,6 +38,11 @@ resource "aws_db_instance" "app_db" {
   }
 }
 
+output "rds_endpoint" {
+  description = "RDS MySQL Endpoint"
+  value       = aws_db_instance.app_db.endpoint
+}
+
 variable "db_password" {
   description = "Master password for RDS MySQL"
   type        = string

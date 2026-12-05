@@ -1,0 +1,170 @@
+config system global
+    set hostname "OnPrem-FortiGate"
+    set timezone "Africa/Cairo"
+    set cfg-save automatic
+end
+
+config system interface
+    edit "port1"
+        set mode dhcp
+        set allowaccess ping https ssh
+        set alias "WAN"
+        set role wan
+        set defaultgw enable
+    next
+    edit "port2"
+        set mode dhcp
+        set allowaccess ping
+        set alias "LAN"
+        set role lan
+        set defaultgw disable
+    next
+end
+
+config vpn ipsec phase1-interface
+    edit "AWS-TGW-T1"
+        set interface "port1"
+        set ike-version 1
+        set keylife 28800
+        set peertype any
+        set net-device disable
+        set proposal aes128-sha1
+        set dhgrp 2
+        set remote-gw ${tunnel1_address}
+        set psksecret ${tunnel1_psk}
+        set dpd on-demand
+    next
+    edit "AWS-TGW-T2"
+        set interface "port1"
+        set ike-version 1
+        set keylife 28800
+        set peertype any
+        set net-device disable
+        set proposal aes128-sha1
+        set dhgrp 2
+        set remote-gw ${tunnel2_address}
+        set psksecret ${tunnel2_psk}
+        set dpd on-demand
+    next
+end
+
+config vpn ipsec phase2-interface
+    edit "AWS-TGW-T1"
+        set phase1name "AWS-TGW-T1"
+        set proposal aes128-sha1
+        set dhgrp 2
+        set auto-negotiate enable
+        set keylifeseconds 3600
+    next
+    edit "AWS-TGW-T2"
+        set phase1name "AWS-TGW-T2"
+        set proposal aes128-sha1
+        set dhgrp 2
+        set auto-negotiate enable
+        set keylifeseconds 3600
+    next
+end
+
+config system interface
+    edit "AWS-TGW-T1"
+        set ip ${tunnel1_cgw_inside_ip} 255.255.255.255
+        set remote-ip ${tunnel1_vgw_inside_ip} 255.255.255.252
+        set allowaccess ping
+        set mtu-override enable
+        set mtu 1427
+    next
+    edit "AWS-TGW-T2"
+        set ip ${tunnel2_cgw_inside_ip} 255.255.255.255
+        set remote-ip ${tunnel2_vgw_inside_ip} 255.255.255.252
+        set allowaccess ping
+        set mtu-override enable
+        set mtu 1427
+    next
+end
+
+config router static
+    edit 1
+        set dst 192.168.0.0 255.255.0.0
+        set blackhole enable
+    next
+end
+
+config router bgp
+    set as 65000
+    set router-id 192.168.1.10
+    set ebgp-multipath enable
+    config neighbor
+        edit "${tunnel1_vgw_inside_ip}"
+            set remote-as 64512
+            set interface "AWS-TGW-T1"
+            set update-source "AWS-TGW-T1"
+            set ebgp-enforce-multihop enable
+            set connect-timer 1
+            set soft-reconfiguration enable
+        next
+        edit "${tunnel2_vgw_inside_ip}"
+            set remote-as 64512
+            set interface "AWS-TGW-T2"
+            set update-source "AWS-TGW-T2"
+            set ebgp-enforce-multihop enable
+            set connect-timer 1
+            set soft-reconfiguration enable
+        next
+    end
+    config network
+        edit 1
+            set prefix 192.168.0.0 255.255.0.0
+        next
+    end
+end
+
+config firewall policy
+    edit 1
+        set name "AWS-to-OnPrem"
+        set srcintf "AWS-TGW-T1" "AWS-TGW-T2"
+        set dstintf "port2"
+        set srcaddr "all"
+        set dstaddr "all"
+        set action accept
+        set schedule "always"
+        set service "ALL"
+    next
+    edit 2
+        set name "OnPrem-to-AWS"
+        set srcintf "port2"
+        set dstintf "AWS-TGW-T1" "AWS-TGW-T2"
+        set srcaddr "all"
+        set dstaddr "all"
+        set action accept
+        set schedule "always"
+        set service "ALL"
+    next
+end
+
+config firewall vip
+    edit "VIP-LAN-Server-SSH"
+        set extip 0.0.0.0
+        set mappedip "192.168.2.20"
+        set extintf "port1"
+        set portforward enable
+        set protocol tcp
+        set extport 2222
+        set mappedport 22
+    next
+end
+
+config firewall policy
+    edit 3
+        set name "DNAT-SSH-to-LAN-Server"
+        set srcintf "port1"
+        set dstintf "port2"
+        set srcaddr "all"
+        set dstaddr "VIP-LAN-Server-SSH"
+        set action accept
+        set schedule "always"
+        set service "SSH"
+        set nat enable
+    next
+end
+
+execute cfg save

@@ -32,12 +32,14 @@ resource "aws_lb_target_group" "hub_to_spoke1_nlb_tg" {
 resource "aws_lb_target_group_attachment" "hub_to_spoke1_nlb_a" {
   target_group_arn = aws_lb_target_group.hub_to_spoke1_nlb_tg.arn
   target_id        = "10.10.9.10"
+  availability_zone       = "us-east-1a"
   port             = 80
 }
 
 resource "aws_lb_target_group_attachment" "hub_to_spoke1_nlb_b" {
   target_group_arn = aws_lb_target_group.hub_to_spoke1_nlb_tg.arn
   target_id        = "10.10.10.10"
+  availability_zone       = "us-east-1b"
   port             = 80
 }
 ########################################################

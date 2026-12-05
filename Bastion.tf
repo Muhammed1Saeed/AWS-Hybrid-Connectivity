@@ -7,7 +7,11 @@
 variable "bastion_key_name" {
   description = "Name of the existing EC2 Key Pair used for the Bastion"
   type        = string
-  default     = "core1-key"
+  default     = "another-key"
+}
+
+data "aws_key_pair" "bastion" {
+  key_name = var.bastion_key_name
 }
 
 ############################
@@ -73,7 +77,7 @@ resource "aws_instance" "bastion" {
   instance_type               = "t3.micro"
   subnet_id                   = aws_subnet.hub-pub-a.id
   vpc_security_group_ids      = [aws_security_group.bastion.id]
-  key_name                    = "another-key"
+  key_name                    = data.aws_key_pair.bastion.key_name
   associate_public_ip_address = true
 
   metadata_options {
