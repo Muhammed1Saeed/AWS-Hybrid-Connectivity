@@ -60,3 +60,13 @@ data "aws_cloudfront_origin_request_policy" "all_viewer" {
 data "aws_cloudfront_cache_policy" "caching_disabled" {
   name = "Managed-CachingDisabled"
 }
+
+output "cloudfront_domain_name" {
+  description = "CloudFront Distribution Domain Name"
+  value       = aws_cloudfront_distribution.app_distribution.domain_name
+}
+
+output "application_url" {
+  description = "Public HTTPS URL for Cyber Shield via CloudFront + WAF"
+  value       = "https://${aws_cloudfront_distribution.app_distribution.domain_name}"
+}

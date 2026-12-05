@@ -58,6 +58,22 @@ resource "aws_iam_role_policy_attachment" "ssm_core" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+resource "aws_iam_role_policy" "app_s3_deploy" {
+  name = "spoke1-app-s3-deploy-policy"
+  role = aws_iam_role.app_ssm_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${aws_s3_bucket.cybershield_deploy.arn}/${local.cybershield_bundle_key}"
+      }
+    ]
+  })
+}
+
 resource "aws_iam_instance_profile" "app_profile" {
   name = "spoke1-app-ec2-profile"
   role = aws_iam_role.app_ssm_role.name
